@@ -1,7 +1,7 @@
 # NaviEU Product Roadmap
 
-> **Last Updated:** 2026-06-24
-> **Status:** V1 Released (v0.1.0) — V2 Released (v0.2.0) — V2.x Released (v0.2.1) — V3 In Planning
+> **Last Updated:** 2026-12-15
+> **Status:** V1 Released (v0.1.0) — V2 Released (v0.2.0) — V2.x Released (v0.2.1) — V2.x Patch (v0.2.2) — V3 In Planning
 
 This roadmap outlines NaviEU's development trajectory. It is a living document — priorities evolve based on community feedback, contributor availability, and technical discovery.
 
@@ -113,6 +113,21 @@ Every feature in NaviEU maps to one of four strategic pillars:
 
 ---
 
+## 🔧 V2.x Patch — Public Transport API Fix (Released: v0.2.2)
+
+*Goal: Fix "API key required" errors caused by upstream API changes.*
+
+### 🚆 Transit Backend Replacement
+- [x] Diagnosed root causes: `v6.db.transport.rest` shutdown (DNS NXDOMAIN) + TfL anonymous API blocked by Cloudflare (HTTP 403)
+- [x] **Transitous integration** (`api.transitous.org`) — community-run MOTIS instance, no API key, CORS-enabled, live real-time data for all of Europe
+- [x] Transitous is now the default backend for UK, Czech Republic, and all of Europe
+- [x] **Prague PID city coverage** — full trams, buses, and metro via Transitous (previously trains-only)
+- [x] **TfL optional API key** — Settings → API Keys → free `app_key` from api-portal.tfl.gov.uk unlocks native TfL line colours + Tube status; automatic Transitous fallback without a key
+- [x] Friendly fallback notice with link to key settings
+- [x] Removed dead `db-rest-api.ts` client
+
+---
+
 ## 🚧 V3 — Exploration Intelligence v2
 
 *Goal: Enhanced navigation with route sharing, multi-stop planning, and deeper exploration tools.*
@@ -129,7 +144,7 @@ Every feature in NaviEU maps to one of four strategic pillars:
 
 ### Public Transport v2
 - [ ] **Journey Planner** — Plan A-to-B trips combining walking + public transport
-- [ ] **Czech PID City Transport** — Full Prague tram/bus/metro coverage via Golemio API
+- [x] **Czech PID City Transport** — Prague tram/bus/metro coverage via Transitous (v0.2.2; Golemio no longer required)
 - [ ] **More European Cities** — Berlin (BVG), Vienna (Wiener Linien), Paris (RATP), Amsterdam (GVB)
 - [ ] **Saved PT Stops** — Bookmark frequently used stops for instant arrival checks
 - [ ] **Service Alert Notifications** — Push alerts for delays on favourite lines
