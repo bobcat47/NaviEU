@@ -295,7 +295,7 @@ function UKMapVisual() {
             stroke="#FBBF24"
             strokeWidth="1.2"
           />
-          <text x="103" y="130" textAnchor="middle" fill="#94A3B8" fontSize="5" fontFamily="Inter">NI</text>
+          <text x="103" y="130" textAnchor="middle" fill="##94A3B8" fontSize="5" fontFamily="Inter">NI</text>
         </g>
 
         {/* Grid overlay */}
