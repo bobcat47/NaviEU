@@ -44,23 +44,20 @@ export default function OfflineStatus({ status, onClick }: OfflineStatusProps) {
   return (
     <button
       onClick={onClick}
-      className="fixed z-[30] flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-200 hover:brightness-110"
+      className={`relative z-[30] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200 hover:brightness-110 whitespace-nowrap ${
+        status === 'offline' ? 'animate-[offlinePulse_2s_ease-in-out_infinite]' : ''
+      }`}
       style={{
-        left: 16,
-        top: 80,
         backgroundColor: c.bgColor,
         border: `1px solid ${c.borderColor}`,
       }}
     >
       {c.icon}
-      <span className="text-xs font-medium" style={{ color: c.textColor }}>
+      <span className="text-[11px] sm:text-xs font-medium" style={{ color: c.textColor }}>
         {c.text}
       </span>
       {status === 'offline' && (
         <style>{`
-          button[style*="top: 80px"] {
-            animation: offlinePulse 2s ease-in-out infinite;
-          }
           @keyframes offlinePulse {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.7; }

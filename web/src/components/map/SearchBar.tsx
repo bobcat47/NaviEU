@@ -4,6 +4,8 @@ import type { NominatimResult } from '@/types/map';
 
 interface SearchBarProps {
   onResultSelect: (result: NominatimResult) => void;
+  /** Returns the user's current GPS position, or the current map centre. Used to bias search results. */
+  getSearchCenter?: () => { lat: number; lng: number } | null;
 }
 
 const RECENT_SEARCHES_KEY = 'naviuk_recent_searches';
@@ -27,7 +29,7 @@ function clearRecentSearches() {
   localStorage.removeItem(RECENT_SEARCHES_KEY);
 }
 
-export default function SearchBar({ onResultSelect }: SearchBarProps) {
+export default function SearchBar({ onResultSelect, getSearchCenter }: SearchBarProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<NominatimResult[]>([]);
   const [recent, setRecent] = useState<NominatimResult[]>([]);
@@ -59,8 +61,15 @@ export default function SearchBar({ onResultSelect }: SearchBarProps) {
     }
     setLoading(true);
     try {
+      // Bias results towards the user's position / current map centre so
+      // generic queries ("pub", "pharmacy") return what's nearby, not
+      // whatever Nominatim ranks first globally (typically central London).
+      const center = getSearchCenter?.() ?? null;
+      const viewbox = center
+        ? `&viewbox=${center.lng - 0.75},${center.lat + 0.75},${center.lng + 0.75},${center.lat - 0.75}`
+        : '';
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=5&addressdetails=1`,
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=7&addressdetails=1${viewbox}`,
         { headers: { 'Accept-Language': 'en-GB' } }
       );
       const data = await res.json();
@@ -71,7 +80,7 @@ export default function SearchBar({ onResultSelect }: SearchBarProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [getSearchCenter]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
