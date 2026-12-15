@@ -1,4 +1,21 @@
-import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense, Component } from 'react';
+import type { ReactNode, ErrorInfo } from 'react';
+
+// Catches crashes inside lazily-loaded map overlays (e.g. the 3D terrain chunk
+// failing on a device) so they show a recoverable panel instead of
+// white-screening the entire app.
+class OverlayErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[map overlay] crashed:', error, info);
+  }
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useTrailRecording } from '@/hooks/useTrailRecording';
@@ -592,17 +609,34 @@ export default function Map() {
         </Suspense>
       </div>
 
-      {/* ===== z-[400] 3D Terrain ===== */}
+      {/* ===== z-[1100] 3D Terrain ===== */}
       {show3DTerrain && (
-        <Suspense fallback={<div className="absolute inset-0 z-[1100] bg-[#0f172a] flex items-center justify-center"><div className="text-center"><div className="w-8 h-8 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin mx-auto mb-2"/><p className="text-xs text-gray-400">Loading 3D Terrain...</p></div></div>}>
-          <Terrain3D
-            isVisible={show3DTerrain}
-            onClose={() => setShow3DTerrain(false)}
-            centerLat={mapRef.current?.getCenter().lat ?? 50.0}
-            centerLng={mapRef.current?.getCenter().lng ?? 10.0}
-            zoom={mapRef.current?.getZoom() ?? 5}
-          />
-        </Suspense>
+        <OverlayErrorBoundary
+          fallback={
+            <div className="absolute inset-0 z-[1100] bg-[#0f172a] flex items-center justify-center">
+              <div className="text-center max-w-xs px-4">
+                <p className="text-sm font-medium text-gray-200 mb-2">3D view crashed on this device</p>
+                <p className="text-xs text-gray-400 mb-4">A rendering error stopped the 3D terrain. The 2D map still works fine.</p>
+                <button
+                  onClick={() => setShow3DTerrain(false)}
+                  className="px-4 py-2 rounded-lg bg-gray-700 text-gray-300 text-xs font-medium hover:bg-gray-600 transition-colors"
+                >
+                  Back to 2D map
+                </button>
+              </div>
+            </div>
+          }
+        >
+          <Suspense fallback={<div className="absolute inset-0 z-[1100] bg-[#0f172a] flex items-center justify-center"><div className="text-center"><div className="w-8 h-8 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin mx-auto mb-2"/><p className="text-xs text-gray-400">Loading 3D Terrain...</p></div></div>}>
+            <Terrain3D
+              isVisible={show3DTerrain}
+              onClose={() => setShow3DTerrain(false)}
+              centerLat={mapRef.current?.getCenter().lat ?? 50.0}
+              centerLng={mapRef.current?.getCenter().lng ?? 10.0}
+              zoom={mapRef.current?.getZoom() ?? 5}
+            />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
 
       {/* ===== z-[350] Public Transport Panel ===== */}
