@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.2.2] — 2025-06-24
+
+### 🚆 Public Transport API Fix
+
+- **Fixed "API key required" errors** — the Czech/EU train backend `v6.db.transport.rest` was shut down (domain no longer resolves), and the TfL API began blocking anonymous requests behind Cloudflare bot protection (HTTP 403)
+- **New backend: Transitous** (`api.transitous.org`) — community-run MOTIS instance, no API key required, CORS-enabled, live real-time data verified for Prague (trams, buses, metro, trains) and London (buses)
+- **Transitous is now the default for all of Europe** — Czech Republic, UK, and everywhere else; Prague city coverage now includes full PID trams and buses, not just trains
+- **TfL optional API key** — Settings → API Keys → paste a free `app_key` from api-portal.tfl.gov.uk to unlock native TfL data (official line colours, Tube line status); without a key the panel automatically falls back to Transitous
+- **Friendly fallback notice** — when TfL is unavailable in the UK, the panel explains why and links directly to the key settings
+- **Removed dead `db-rest-api.ts` client** entirely
+
+### 🐛 Bug Fixes
+
+- Fixed unused variable build error in Transitous client
+
+---
+
 ## [0.2.1] — 2025-06-24
 
 ### 🗻 3D Terrain Fixes
@@ -126,7 +143,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Offline map downloads require initial internet connection
 - 3D buildings visible at zoom 15+, terrain visible at zoom 11+
 - Public transport requires internet connection (live API data)
-- Czech city transport (Prague trams/buses) limited to train stations via DB REST; full PID city coverage requires Golemio API key
 
 ---
 
