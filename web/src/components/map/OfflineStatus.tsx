@@ -1,32 +1,41 @@
-import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Wifi, WifiOff, AlertTriangle, Loader2 } from 'lucide-react';
+
+export type OfflineStatusType = 'online' | 'offline' | 'caching' | 'nodata';
 
 interface OfflineStatusProps {
-  status: 'online' | 'offline' | 'reconnecting';
-  onClick?: () => void;
+  status: OfflineStatusType;
+  onClick: () => void;
 }
 
 export default function OfflineStatus({ status, onClick }: OfflineStatusProps) {
   const config = {
     online: {
-      icon: <Wifi size={14} className="text-emerald-500" />,
-      text: 'Online',
-      bgColor: 'rgba(16, 185, 129, 0.1)',
-      borderColor: 'rgba(16, 185, 129, 0.3)',
-      textColor: '#059669',
+      icon: <Wifi size={14} className="text-[#34D399]" />,
+      text: 'Offline Ready',
+      bgColor: 'rgba(52,211,153,0.1)',
+      borderColor: 'rgba(52,211,153,0.2)',
+      textColor: '#34D399',
     },
     offline: {
-      icon: <WifiOff size={14} className="text-amber-500" />,
-      text: 'Offline',
-      bgColor: 'rgba(245, 158, 11, 0.1)',
-      borderColor: 'rgba(245, 158, 11, 0.3)',
-      textColor: '#d97706',
+      icon: <WifiOff size={14} className="text-[#FBBF24]" />,
+      text: 'Offline Mode',
+      bgColor: 'rgba(251,191,36,0.1)',
+      borderColor: 'rgba(251,191,36,0.2)',
+      textColor: '#FBBF24',
     },
-    reconnecting: {
-      icon: <RefreshCw size={14} className="text-sky-500 animate-spin" />,
-      text: 'Reconnecting...',
-      bgColor: 'rgba(14, 165, 233, 0.1)',
-      borderColor: 'rgba(14, 165, 233, 0.3)',
-      textColor: '#0284c7',
+    caching: {
+      icon: <Loader2 size={14} className="text-[#FBBF24] animate-spin" />,
+      text: 'Caching...',
+      bgColor: 'rgba(251,191,36,0.1)',
+      borderColor: 'rgba(251,191,36,0.2)',
+      textColor: '#FBBF24',
+    },
+    nodata: {
+      icon: <AlertTriangle size={14} className="text-[#FB7185]" />,
+      text: 'Download Required',
+      bgColor: 'rgba(251,113,133,0.1)',
+      borderColor: 'rgba(251,113,133,0.2)',
+      textColor: '#FB7185',
     },
   };
 

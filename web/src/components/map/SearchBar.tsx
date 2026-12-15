@@ -1,72 +1,91 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Search, X, MapPin, Navigation, Loader2, Clock } from 'lucide-react';
-import { searchPlaces } from '@/lib/map/search';
-import type { SearchResult } from '@/types/map';
-import { getRecentSearches, saveRecentSearch, clearRecentSearches } from '@/lib/db';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Search, X, Clock, MapPin, Navigation, Loader2 } from 'lucide-react';
+import type { NominatimResult } from '@/types/map';
 
 interface SearchBarProps {
-  onResultSelect: (result: SearchResult) => void;
-  onFocus?: () => void;
+  onResultSelect: (result: NominatimResult) => void;
 }
 
-export default function SearchBar({ onResultSelect, onFocus }: SearchBarProps) {
+const RECENT_SEARCHES_KEY = 'naviuk_recent_searches';
+
+function getRecentSearches(): NominatimResult[] {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentSearch(result: NominatimResult) {
+  const recent = getRecentSearches();
+  const filtered = recent.filter((r) => r.place_id !== result.place_id);
+  filtered.unshift(result);
+  localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(filtered.slice(0, 5)));
+}
+
+function clearRecentSearches() {
+  localStorage.removeItem(RECENT_SEARCHES_KEY);
+}
+
+export default function SearchBar({ onResultSelect }: SearchBarProps) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [recent, setRecent] = useState<SearchResult[]>([]);
+  const [results, setResults] = useState<NominatimResult[]>([]);
+  const [recent, setRecent] = useState<NominatimResult[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // Load recent searches on mount
   useEffect(() => {
-    loadRecent();
+    setRecent(getRecentSearches());
   }, []);
 
-  // Close dropdown on outside click
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
-    };
+    }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const loadRecent = async () => {
-    const recentSearches = await getRecentSearches();
-    setRecent(recentSearches);
-  };
-
-  // Debounced search
-  useEffect(() => {
-    if (!query.trim()) {
+  const performSearch = useCallback(async (searchQuery: string) => {
+    if (!searchQuery.trim()) {
       setResults([]);
       return;
     }
-
     setLoading(true);
-    const timer = setTimeout(async () => {
-      try {
-        const searchResults = await searchPlaces(query);
-        setResults(searchResults);
-        setHighlightedIndex(-1);
-      } catch (err) {
-        console.error('Search failed:', err);
-        setResults([]);
-      } finally {
-        setLoading(false);
-      }
-    }, 300);
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=5&addressdetails=1`,
+        { headers: { 'Accept-Language': 'en-GB' } }
+      );
+      const data = await res.json();
+      setResults(data || []);
+      setHighlightedIndex(-1);
+    } catch {
+      setResults([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    return () => clearTimeout(timer);
-  }, [query]);
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (query.trim()) {
+      debounceRef.current = setTimeout(() => performSearch(query), 300);
+    } else {
+      setResults([]);
+    }
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [query, performSearch]);
 
-  const handleSelect = useCallback(async (result: SearchResult) => {
-    await saveRecentSearch(result);
-    await loadRecent();
+  const handleSelect = useCallback((result: NominatimResult) => {
+    saveRecentSearch(result);
+    setRecent(getRecentSearches());
     setQuery(result.display_name.split(',')[0]);
     setIsOpen(false);
     onResultSelect(result);
@@ -113,7 +132,7 @@ export default function SearchBar({ onResultSelect, onFocus }: SearchBarProps) {
           type="text"
           value={query}
           onChange={(e) => { setQuery(e.target.value); setIsOpen(true); }}
-          onFocus={() => { setIsOpen(true); onFocus?.(); }}
+          onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Search places, postcodes, streets..."
           className="flex-1 bg-transparent text-[#F8FAFC] text-sm placeholder-[#64748B] outline-none"

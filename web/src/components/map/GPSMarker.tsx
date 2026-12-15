@@ -1,82 +1,61 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { renderToStaticMarkup } from 'react-dom/server';
 
 interface GPSMarkerProps {
-  map: L.Map;
-  position: { lat: number; lng: number };
-  accuracy?: number;
-  heading?: number | null;
-  speed?: number | null;
+  map: L.Map | null;
+  position: { latitude: number; longitude: number; accuracy: number } | null;
+  heading: number | null;
 }
 
-export default function GPSMarker({ map, position, accuracy = 0, heading, speed }: GPSMarkerProps) {
-  const markerRef = useRef<L.Marker | null>(null);
-  const accuracyCircleRef = useRef<L.Circle | null>(null);
+export function GPSMarker({ map, position, heading }: GPSMarkerProps) {
+  const markerRef = useRef<L.CircleMarker | null>(null);
+  const accuracyRef = useRef<L.Circle | null>(null);
 
-  // Create marker once
   useEffect(() => {
-    if (!map) return;
+    if (!map || !position) return;
 
-    const iconHtml = renderToStaticMarkup(
-      <div className="gps-marker-container">
-        <div className="gps-marker-pulse" />
-        <div className="gps-marker-dot" />
-        <div className="gps-marker-arrow" />
-      </div>
-    );
+    const { latitude, longitude, accuracy } = position;
 
-    const customIcon = L.divIcon({
-      html: iconHtml,
-      className: 'custom-gps-marker',
-      iconSize: [48, 48],
-      iconAnchor: [24, 24],
-    });
-
-    markerRef.current = L.marker([position.lat, position.lng], {
-      icon: customIcon,
-      zIndexOffset: 1000,
-      interactive: false,
-    }).addTo(map);
-
-    // Accuracy circle (optional)
-    if (accuracy > 0) {
-      accuracyCircleRef.current = L.circle([position.lat, position.lng], {
+    // Create or update accuracy circle
+    if (!accuracyRef.current) {
+      accuracyRef.current = L.circle([latitude, longitude], {
         radius: accuracy,
-        color: '#3b82f6',
-        fillColor: '#3b82f6',
-        fillOpacity: 0.1,
+        color: '#06b6d4',
+        fillColor: '#06b6d4',
+        fillOpacity: 0.15,
         weight: 1,
-        opacity: 0.3,
+        opacity: 0.5,
       }).addTo(map);
+    } else {
+      accuracyRef.current.setLatLng([latitude, longitude]);
+      accuracyRef.current.setRadius(accuracy);
+    }
+
+    // Create or update position dot
+    if (!markerRef.current) {
+      markerRef.current = L.circleMarker([latitude, longitude], {
+        radius: 8,
+        fillColor: '#06b6d4',
+        color: '#fff',
+        weight: 2.5,
+        fillOpacity: 1,
+        opacity: 1,
+      }).addTo(map);
+    } else {
+      markerRef.current.setLatLng([latitude, longitude]);
     }
 
     return () => {
+      if (accuracyRef.current) {
+        try { accuracyRef.current.remove(); } catch (e) {}
+        accuracyRef.current = null;
+      }
       if (markerRef.current) {
-        map.removeLayer(markerRef.current);
+        try { markerRef.current.remove(); } catch (e) {}
         markerRef.current = null;
       }
-      if (accuracyCircleRef.current) {
-        map.removeLayer(accuracyCircleRef.current);
-        accuracyCircleRef.current = null;
-      }
     };
-  }, [map]);
-
-  // Update position
-  useEffect(() => {
-    if (markerRef.current && position) {
-      markerRef.current.setLatLng([position.lat, position.lng]);
-    }
-  }, [position]);
-
-  // Update accuracy circle
-  useEffect(() => {
-    if (accuracyCircleRef.current && position && accuracy > 0) {
-      accuracyCircleRef.current.setLatLng([position.lat, position.lng]);
-      accuracyCircleRef.current.setRadius(accuracy);
-    }
-  }, [position, accuracy]);
+  }, [map, position, heading]);
 
   return null;
 }
