@@ -81,13 +81,32 @@ export default function Terrain3D({
     setLoadError(null);
     setIsLoaded(false);
 
-    // Safety net: if 'load' never fires (e.g. WebGL unavailable), surface an error
+    // Safety net: if 'load' never fires (e.g. WebGL unavailable), surface an error.
+    // IMPORTANT: only a successful 'load' may clear this timer. A single stray
+    // 'error' event (WebGL failure, one bad tile) must NOT cancel it, otherwise
+    // the map hangs silently on a black screen forever.
     const loadFiredRef = { current: false };
     const loadTimeout = window.setTimeout(() => {
       if (!loadFiredRef.current) {
         setLoadError('3D view failed to load. Check your connection and retry.');
       }
     }, 20000);
+
+    // MapLibre v5 requires WebGL2 — fail fast with a clear message if missing
+    try {
+      const testCanvas = document.createElement('canvas');
+      if (!testCanvas.getContext('webgl2')) {
+        window.clearTimeout(loadTimeout);
+        setLoadError('This device or browser does not support WebGL2, which the 3D view needs. Try updating your browser, or use the 2D map.');
+        return;
+      }
+    } catch {
+      window.clearTimeout(loadTimeout);
+      setLoadError('Could not initialise graphics on this device. Try the 2D map.');
+      return;
+    }
+
+    let handleWindowResize: (() => void) | null = null;
 
     try {
       const map = new maplibregl.Map({
@@ -118,11 +137,26 @@ export default function Terrain3D({
         setIsLoaded(false);
       });
 
+      // Only 'load' clears the safety timeout — a stray 'error' must not,
+      // or the view hangs silently on a black screen (see note above).
+      // If the timeout already fired on a slow connection, clear that error
+      // the moment the map actually finishes loading.
       map.once('load', () => {
         loadFiredRef.current = true;
         window.clearTimeout(loadTimeout);
+        setLoadError(null);
       });
-      map.once('error', () => window.clearTimeout(loadTimeout));
+
+      // Some mobile browsers give the canvas the wrong size at creation time —
+      // force a relayout immediately and again on the next frame.
+      try { map.resize(); } catch { /* non-critical */ }
+      requestAnimationFrame(() => {
+        try { map.resize(); map.triggerRepaint(); } catch { /* non-critical */ }
+      });
+
+      // Keep the canvas sized to its container if the viewport changes
+      handleWindowResize = () => { try { map.resize(); } catch { /* non-critical */ } };
+      window.addEventListener('resize', handleWindowResize);
 
       map.on('load', () => {
         try {
@@ -208,10 +242,16 @@ export default function Terrain3D({
 
       map.on('error', (e) => {
         console.warn('MapLibre error:', e);
-        // Don't set fatal error for tile errors — they often recover
-        if (e.error?.message?.includes('terrain') || e.error?.message?.includes('Source')) {
+        const msg = (e?.error?.message || '').toLowerCase();
+        // Fatal graphics failures must surface — otherwise the view hangs black
+        if (msg.includes('webgl') || msg.includes('context') || msg.includes('gpu') || msg.includes('shader')) {
+          setLoadError('Graphics failed on this device. Try the 2D map, or Retry.');
+          setIsLoaded(false);
+        } else if (msg.includes('terrain') || msg.includes('source')) {
           setLoadError('Terrain data unavailable. Try again later.');
         }
+        // Non-fatal tile errors: keep the safety timeout alive so a total hang
+        // still produces an error message instead of an eternal black screen.
       });
 
       // Track pitch changes
@@ -252,6 +292,7 @@ export default function Terrain3D({
 
     return () => {
       window.clearTimeout(loadTimeout);
+      if (handleWindowResize) window.removeEventListener('resize', handleWindowResize);
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
