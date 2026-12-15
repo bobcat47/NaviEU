@@ -1,7 +1,7 @@
 # NaviEU Product Roadmap
 
 > **Last Updated:** 2026-12-15
-> **Status:** V1 Released (v0.1.0) — V2 Released (v0.2.0) — V2.x Released (v0.2.1) — V2.x Patch (v0.2.2) — V3 In Planning
+> **Status:** V1 Released (v0.1.0) — V2 Released (v0.2.0) — V2.x Released (v0.2.1) — V2.x Patch (v0.2.2) — V3 In Progress (governed AI layer shipped in v0.3.0)
 
 This roadmap outlines NaviEU's development trajectory. It is a living document — priorities evolve based on community feedback, contributor availability, and technical discovery.
 
@@ -14,7 +14,7 @@ Every feature in NaviEU maps to one of four strategic pillars:
 | Pillar | Description | Status |
 |--------|-------------|--------|
 | **Reliability** | Navigation that never fails, anywhere, under any condition | 🟢 Active |
-| **Intelligence** | AI-powered features that enhance exploration without compromising privacy | 🟡 Emerging |
+| **Intelligence** | AI-powered features that enhance exploration without compromising privacy | 🟢 Active |
 | **Community** | Tools for sharing, collaboration, and decentralized map improvement | 🔵 Future |
 | **Freedom** | True independence from infrastructure, subscriptions, and surveillance | 🟢 Active |
 
@@ -128,11 +128,30 @@ Every feature in NaviEU maps to one of four strategic pillars:
 
 ---
 
+## ✅ V3 — Governed AI Layer (Released: v0.3.0, 2026-12-15)
+
+*Goal: Every AI call in NaviEU passes through one governed door — policy, guardrails, audit — adapted from the architecture of off-grid-ai/OGAC and re-implemented on-device.*
+
+### 🤖 Governed AI Gateway (`src/og/`)
+- [x] **Single gateway for all model calls** — route → guard → execute → judge → audit flow
+- [x] **Egress leash** — per-data-class decisions (precise GPS / routes / personal / chat / public): On-device default, Cloud opt-in, Blocked tightening-only
+- [x] **Hard org floor** — precise_location can never leave the device, enforced in code, not just policy
+- [x] **Regex PII floor** — emails, phones, UK postcodes, IPs, card/SSN-like numbers redacted before any egress; always on
+- [x] **ML scanner hook** — optional LLM-Guard-compatible endpoint, fail-closed when unreachable
+- [x] **Three pipelines** — NaviBot Q&A, Trip Planning, Translation (model + guardrails + evals bound per use case)
+- [x] **NaviBot rewired through the gateway** — every answer policy-resolved, masked, judged, and audited
+- [x] **Append-only signed audit log** — hash-chained records in IndexedDB with device HMAC signature; one-tap chain verification
+- [x] **Observability** — per-pipeline calls / blocks / cloud egress / latency / estimated cost
+- [x] **Gateway console UI** — Settings → AI Gateway: policy editor, guardrail status, pipeline test runs, cloud provider config, audit viewer
+- [x] **Honest cloud provider model** — no default endpoint; fail-closed with clear explanation when policy allows cloud but nothing is configured
+
+---
+
 ## 🚧 V3 — Exploration Intelligence v2
 
 *Goal: Enhanced navigation with route sharing, multi-stop planning, and deeper exploration tools.*
 
-**Status:** Planning phase — [Help wanted](https://github.com/bobcat47/NaviEU/labels/help%20wanted)
+**Status:** In progress — [Help wanted](https://github.com/bobcat47/NaviEU/labels/help%20wanted)
 
 ### Enhanced Navigation
 - [ ] **Multi-stop Route Planning** — Up to 10 waypoints with optimal ordering
@@ -161,7 +180,7 @@ Every feature in NaviEU maps to one of four strategic pillars:
 - [ ] **Local Scoring Algorithm** — On-device ranking of POIs by relevance and quality
 - [ ] **POI Collections** — Themed collections: "Best viewpoints in the Alps", "Roman ruins in France"
 - [ ] **User POI Notes** — Add personal notes and photos to any POI (stored locally)
-- [ ] **POI Detail Cards** — Rich information with photos and community reviews
+- [x] **POI Detail Cards** — Rich information with photos and community reviews (v0.3.0)
 
 ### Platform & Performance
 - [ ] **Background Navigation** — Improved background location handling
@@ -169,7 +188,7 @@ Every feature in NaviEU maps to one of four strategic pillars:
 - [ ] **Map Data Delta Updates** — Incremental map updates instead of full re-downloads
 - [ ] **Faster Map Downloads** — Parallel chunk downloading, resumable transfers
 
-**Target Release:** Q4 2025
+**Target Release:** Q1 2026
 **Milestone:** [V3 Tracking Issue](https://github.com/bobcat47/NaviEU/milestone/3)
 
 ---
@@ -178,7 +197,13 @@ Every feature in NaviEU maps to one of four strategic pillars:
 
 *Goal: On-device intelligence that personalizes navigation without compromising privacy.*
 
-**Status:** Design phase — experimental work in `research/` directory
+**Status:** Foundation laid — governed gateway + pipelines shipped in v0.3.0; model work continues
+
+### Governed AI (shipped, v0.3.0)
+- [x] **AI Gateway** — one governed door for all model calls (OGAC-adapted architecture)
+- [x] **Egress policy engine** — per-data-class local/cloud/blocked with org floors
+- [x] **PII guardrails + judge** — regex floor always on, heuristic groundedness judging
+- [x] **Signed audit log** — append-only, hash-chained, device-signed, verifiable in-app
 
 ### On-Device AI Engine
 - [ ] **Route Preference Learning** — Local ML model learns routing preferences from user behavior
@@ -186,6 +211,7 @@ Every feature in NaviEU maps to one of four strategic pillars:
 - [ ] **Predictive Map Pre-fetching** — AI predicts which map regions to cache before you need them
 - [ ] **Natural Language Route Queries** — "Show me a scenic 10km loop near here" processed locally
 - [ ] **Adaptive ETA Prediction** — Context-aware arrival times based on terrain, weather patterns, personal pace
+- [ ] **WebLLM / local LLM runtime** — true on-device LLM inference wired into the gateway's local provider slot
 
 ### Enhanced Exploration Intelligence
 - [ ] **Trail Completion System** — Track completion of hiking trails, cycling routes, city walks
