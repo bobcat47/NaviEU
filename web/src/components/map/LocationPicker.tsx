@@ -445,7 +445,6 @@ export default function LocationPicker({ isOpen, onClose, onResultSelect, onUseM
                   <span className="text-[10px] font-semibold text-slate-700">{picked ? '450 m radius' : 'live preview'}</span>
                 </div>
               </motion.div>
-
             </motion.div>
 
             {/* confirm bar */}

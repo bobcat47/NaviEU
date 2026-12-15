@@ -82,7 +82,7 @@ export async function callCloudProvider(
  * Embedded local engine — deterministic, offline, free.
  * This is what answers when policy resolves 'local'. It is intentionally
  * simple: rule-based responses over NaviEU's domain (navigation, places,
- * safety). Cloud is where you connect your own model endpoint when you opt in.
+ * safety). Cloud is where you connect your own model when you opt in.
  */
 export async function callLocalEngine(system: string, user: string): Promise<{ text: string; grounded: boolean }> {
   void system; // reserved for future persona pinning
