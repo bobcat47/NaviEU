@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.3.0] — 2026-12-15
+
+### 🤖 Governed AI Layer (OGAC architecture)
+
+NaviEU now runs every AI call through a single governed gateway, adapted from the architecture of [off-grid-ai/OGAC](https://github.com/off-grid-ai/OGAC) and re-implemented as an original client-side control layer. No OGAC code is copied; the governance *spine* is mirrored for on-device operation.
+
+- **One door for all model calls** (`src/og/gateway.ts`) — every AI request flows: policy (egress leash) → guardrails (PII floor, optional ML scanner) → provider → judge → audit → observability
+- **Egress leash** — per-data-class policy decides where each call runs: `On-device` (default), `Cloud` (explicit opt-in), or `Blocked` (tightening-only, can never be loosened below org default). A hard org floor forbids `precise_location` from ever leaving the device
+- **Regex PII floor** (`src/og/pii.ts`) — emails, phone numbers, UK postcodes, IP addresses, card and SSN-like numbers are redacted before *any* egress. Always on, cannot be disabled. Verified: NaviBot test message with phone + email + postcode recorded 3 redactions in the audit trail
+- **ML content scanner hook** — optional LLM-Guard-compatible `/analyze` endpoint, configured in the gateway console; fail-closed when configured but unreachable
+- **Pipelines** (`src/og/pipelines.ts`) — three governed pipelines binding model + guardrails + evals to a use case: NaviBot Q&A, Trip Planning, Translation
+- **NaviBot rewired through the gateway** — every answer is policy-resolved, PII-masked, judged, and audited. Local engine answers carry an on-device attribution citation
+- **Append-only signed audit log** (`src/og/audit.ts`) — hash-chained records in IndexedDB, each signed with a device HMAC key; "Verify chain" recomputes every hash and signature to prove tamper-evidence
+- **Observability / FinOps-lite** — per-pipeline counters: calls, blocks, cloud egress, latency, estimated cost
+- **AI Gateway console** (Settings → AI Gateway) — full control surface: egress policy editor, guardrail status, pipeline test runs, cloud provider config (OpenAI-compatible endpoint, key stored locally), audit viewer with chain verification
+- **Cloud provider is opt-in and honest** — no default endpoint, no telemetry; when policy allows cloud but nothing is configured, calls fail-closed with a clear explanation instead of silently degrading
+- Local deterministic engine answers offline by default; connect your own endpoint to upgrade answers, routes, and translation
+
+### 🗺️ Map & UX
+
+- Fixed stale "© CARTO" attribution — attribution now correctly reflects the current keyless tile sources (OpenStreetMap light, Esri dark/imagery)
+- Opening Settings now dismisses the NaviBot chat (previously the chat could cover the settings drawer)
+
+---
+
 ## [0.2.2] — 2025-06-24
 
 ### 🚆 Public Transport API Fix
@@ -213,8 +238,7 @@ See [ROADMAP.md](ROADMAP.md) for detailed planning on upcoming versions.
 
 | Version | Focus | ETA |
 |---------|-------|-----|
-| 0.3.0 | Enhanced POI discovery, route sharing, multi-stop | Q4 2025 |
-| 0.4.0 | Local AI recommendations, smart exploration | Q1 2026 |
+| 0.4.0 | Enhanced POI discovery, route sharing, multi-stop | Q1 2026 |
 | 1.0.0 | Stable release with mesh networking preview | Mid 2026 |
 
 ---
