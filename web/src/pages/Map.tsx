@@ -422,6 +422,20 @@ export default function Map() {
     maybeWipe();
   }, [maybeWipe]);
 
+  // Bias search suggestions towards the user's real position (GPS fix if we
+  // have one, otherwise wherever the map is currently centred) so generic
+  // queries return nearby results instead of the same central-London picks.
+  const getSearchCenter = useCallback(() => {
+    if (geolocation.latitude != null && geolocation.longitude != null) {
+      return { lat: geolocation.latitude, lng: geolocation.longitude };
+    }
+    if (mapRef.current) {
+      const c = mapRef.current.getCenter();
+      return { lat: c.lat, lng: c.lng };
+    }
+    return null;
+  }, [geolocation.latitude, geolocation.longitude]);
+
   const handleLocateMe = useCallback(() => {
     if (geolocation.latitude && geolocation.longitude && mapRef.current) {
       // Reset user interaction flag so flyTo works
@@ -550,7 +564,7 @@ export default function Map() {
         {/* Search bar — takes remaining space, NOT overlapping offline */}
         <div className="flex-1" style={{ maxWidth: 480 }}>
           <Suspense fallback={null}>
-            <SearchBar onResultSelect={handleSearchResult} />
+            <SearchBar onResultSelect={handleSearchResult} getSearchCenter={getSearchCenter} />
           </Suspense>
         </div>
       </div>
@@ -580,7 +594,7 @@ export default function Map() {
 
       {/* ===== z-[400] 3D Terrain ===== */}
       {show3DTerrain && (
-        <Suspense fallback={<div className="absolute inset-0 z-[400] bg-[#e8e8e3] flex items-center justify-center"><div className="text-center"><div className="w-8 h-8 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin mx-auto mb-2"/><p className="text-xs text-gray-600">Loading 3D Terrain...</p></div></div>}>
+        <Suspense fallback={<div className="absolute inset-0 z-[1100] bg-[#0f172a] flex items-center justify-center"><div className="text-center"><div className="w-8 h-8 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin mx-auto mb-2"/><p className="text-xs text-gray-400">Loading 3D Terrain...</p></div></div>}>
           <Terrain3D
             isVisible={show3DTerrain}
             onClose={() => setShow3DTerrain(false)}
@@ -800,7 +814,7 @@ function SmallControl({ children, onClick, title, active }: {
   return (
     <button
       onClick={onClick}
-      className="w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-90"
+      className="w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-90"
       style={{
         background: active
           ? 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)'
