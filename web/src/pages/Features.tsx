@@ -1039,7 +1039,7 @@ function CoverageSection() {
 
               <ProgressBar target={region.progress} color={region.color} delay={i * 0.1} />
               <div className="flex justify-between mt-1.5">
-                <span className="text-[10px] text-[#64748B]"></span>
+                <span className="text-[10px] text-[#64748B]">Coverage</span>
                 <span className="text-[10px] font-medium" style={{ color: region.color }}>{region.progress}%</span>
               </div>
             </div>
@@ -1052,7 +1052,7 @@ function CoverageSection() {
           style={{ background: '#1A2235', border: '1px solid rgba(255,255,255,0.06)' }}
         >
           <div className="flex items-center gap-2 text-[#F8FAFC] text-sm font-medium">
-            <span className="text-base"></span>
+            <span className="text-base">🇬🇧</span>
             <span>Total: <AnimatedCounter target={2300000} suffix="+" /> roads &bull; <AnimatedCounter target={460000} suffix="+" /> POIs &bull; 2.3 GB</span>
           </div>
           {/* Segmented progress bar */}
