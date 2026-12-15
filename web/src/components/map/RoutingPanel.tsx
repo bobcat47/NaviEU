@@ -580,7 +580,7 @@ function TurnIcon({ type }: { type: number }) {
     3: <Navigation size={18} className="text-[#38BDF8] rotate-90" />,
     4: <Navigation size={18} className="text-[#38BDF8] rotate-135" />,
     6: <Navigation size={18} className="text-[#38BDF8] -rotate-135" />,
-    7: <Navigation size={18} className="#38BDF8] -rotate-90" />,
+    7: <Navigation size={18} className="text-[#38BDF8] -rotate-90" />,
     8: <Navigation size={18} className="text-[#38BDF8] -rotate-45" />,
     15: <MapPin size={18} className="text-[#34D399]" />,
   };
