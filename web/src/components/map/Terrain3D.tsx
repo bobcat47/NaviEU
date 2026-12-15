@@ -72,16 +72,27 @@ export default function Terrain3D({
   const [terrainExaggeration, setTerrainExaggeration] = useState(1.5);
   const [isDark, setIsDark] = useState(false);
   const [showBuildings] = useState(true);
+  // Refs so initMap never re-creates the map when these change
+  const exaggerationRef = useRef(terrainExaggeration);
+  const isDarkRef = useRef(isDark);
 
   const initMap = useCallback(() => {
     if (!containerRef.current || mapRef.current) return;
     setLoadError(null);
     setIsLoaded(false);
 
+    // Safety net: if 'load' never fires (e.g. WebGL unavailable), surface an error
+    const loadFiredRef = { current: false };
+    const loadTimeout = window.setTimeout(() => {
+      if (!loadFiredRef.current) {
+        setLoadError('3D view failed to load. Check your connection and retry.');
+      }
+    }, 20000);
+
     try {
       const map = new maplibregl.Map({
         container: containerRef.current,
-        style: buildMapStyle(isDark),
+        style: buildMapStyle(isDarkRef.current),
         center: [centerLng, centerLat],
         zoom,
         pitch: 60,
@@ -90,12 +101,35 @@ export default function Terrain3D({
         antialias: true,
       } as maplibregl.MapOptions);
 
+      // If the canvas was created while the container still had no final
+      // layout, it renders nothing — resize once the style is ready.
+      map.once('load', () => {
+        try {
+          map.resize();
+          map.triggerRepaint();
+        } catch {
+          // non-critical
+        }
+      });
+
+      // Recover from GPU context loss instead of showing a frozen dark canvas
+      map.on('webglcontextlost', () => {
+        setLoadError('Graphics context lost. Retry to reload the 3D view.');
+        setIsLoaded(false);
+      });
+
+      map.once('load', () => {
+        loadFiredRef.current = true;
+        window.clearTimeout(loadTimeout);
+      });
+      map.once('error', () => window.clearTimeout(loadTimeout));
+
       map.on('load', () => {
         try {
           // Add terrain
           map.setTerrain({
             source: 'terrain',
-            exaggeration: terrainExaggeration,
+            exaggeration: exaggerationRef.current,
           });
 
           // Add sky atmosphere
@@ -217,12 +251,24 @@ export default function Terrain3D({
     }
 
     return () => {
+      window.clearTimeout(loadTimeout);
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
       }
     };
-  }, [isVisible, centerLat, centerLng, zoom, terrainExaggeration, isDark, showBuildings]);
+    // exaggeration/dark-mode changes are applied live via separate effects —
+    // they must NOT tear down and recreate the whole map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVisible, centerLat, centerLng, zoom, showBuildings]);
+
+  // Keep refs in sync so the map is only rebuilt for real viewport changes
+  useEffect(() => {
+    exaggerationRef.current = terrainExaggeration;
+  }, [terrainExaggeration]);
+  useEffect(() => {
+    isDarkRef.current = isDark;
+  }, [isDark]);
 
   // Initialize map
   useEffect(() => {
@@ -253,7 +299,7 @@ export default function Terrain3D({
       // Re-apply terrain after style change
       mapRef.current.once('style.load', () => {
         try {
-          mapRef.current?.setTerrain({ source: 'terrain', exaggeration: terrainExaggeration });
+          mapRef.current?.setTerrain({ source: 'terrain', exaggeration: exaggerationRef.current });
           // Re-add hillshade
           mapRef.current?.addLayer(
             {
@@ -275,7 +321,10 @@ export default function Terrain3D({
     } catch {
       // Ignore
     }
-  }, [isDark, isLoaded, terrainExaggeration]);
+    // exaggeration is read via exaggerationRef so changing height multipliers
+    // never triggers a full style reload (which blanks the screen)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDark, isLoaded]);
 
   const handleRotateLeft = () => {
     if (!mapRef.current) return;
@@ -314,8 +363,10 @@ export default function Terrain3D({
 
   if (!isVisible) return null;
 
+  // z-[1100]: above the 2D map UI (controls z-700, FAB z-710, top bar z-1000)
+  // so the 3D view is a clean full-screen layer instead of stacking under it
   return (
-    <div className="absolute inset-0 z-[400] bg-[#0f172a]">
+    <div className="absolute inset-0 z-[1100] bg-[#0f172a]">
       {/* 3D Map Container */}
       <div ref={containerRef} className="absolute inset-0" />
 
@@ -381,10 +432,10 @@ export default function Terrain3D({
         <div className="absolute top-14 right-3 z-10 flex flex-col gap-2">
           {/* Pitch control */}
           <div className="bg-black/80 backdrop-blur rounded-xl shadow-lg p-2 flex flex-col gap-1.5 border border-white/10">
-            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider text-center">Pitch</span>
+            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider text-center">Pitch</span>
             <button
               onClick={handleIncreasePitch}
-              className="w-8 h-8 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 flex items-center justify-center transition-colors"
+              className="w-10 h-10 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 flex items-center justify-center transition-colors"
               title="Increase tilt"
             >
               <svg className="w-4 h-4 text-purple-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -394,7 +445,7 @@ export default function Terrain3D({
             <div className="text-[10px] font-medium text-gray-300 text-center">{Math.round(pitch)}°</div>
             <button
               onClick={handleDecreasePitch}
-              className="w-8 h-8 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 flex items-center justify-center transition-colors"
+              className="w-10 h-10 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 flex items-center justify-center transition-colors"
               title="Decrease tilt"
             >
               <svg className="w-4 h-4 text-purple-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -405,17 +456,17 @@ export default function Terrain3D({
 
           {/* Rotation */}
           <div className="bg-black/80 backdrop-blur rounded-xl shadow-lg p-2 flex flex-col gap-1.5 border border-white/10">
-            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider text-center">Rotate</span>
+            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider text-center">Rotate</span>
             <button
               onClick={handleRotateLeft}
-              className="w-8 h-8 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 flex items-center justify-center transition-colors"
+              className="w-10 h-10 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 flex items-center justify-center transition-colors"
               title="Rotate left"
             >
               <RotateCcw className="w-4 h-4 text-blue-300" />
             </button>
             <button
               onClick={handleRotateRight}
-              className="w-8 h-8 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 flex items-center justify-center transition-colors"
+              className="w-10 h-10 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 flex items-center justify-center transition-colors"
               title="Rotate right"
             >
               <Compass className="w-4 h-4 text-blue-300" />
@@ -424,7 +475,7 @@ export default function Terrain3D({
 
           {/* Exaggeration */}
           <div className="bg-black/80 backdrop-blur rounded-xl shadow-lg p-2 border border-white/10">
-            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider text-center block mb-1">Height</span>
+            <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider text-center block mb-1">Height</span>
             <div className="flex flex-col gap-1">
               {[1, 1.5, 2, 3].map((val) => (
                 <button
